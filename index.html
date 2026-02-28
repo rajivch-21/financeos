@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FinanceOS">
+<meta name="description" content="Personal Finance Tracker — Rajiv">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>FinanceOS</title>
+
+<!-- Segoe UI (headings) + Aptos (body) via system fonts + Google fallback -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap');
+
+:root {
+  --bg: #0a0c10;
+  --surface: #11141a;
+  --surface2: #181d26;
+  --border: #1e2530;
+  --border2: #252d3a;
+  --text: #e8edf5;
+  --text2: #7a8599;
+  --text3: #4a5568;
+  --accent: #4f8ef7;
+  --accent2: #7c5cf6;
+  --green: #2dd4a0;
+  --red: #f75a5a;
+  --yellow: #f7c94f;
+  --orange: #f78c4f;
+  --aed: #4f8ef7;
+  --inr: #a78bfa;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* FONTS */
+  --font-heading: 'Segoe UI', 'SF Pro Display', system-ui, sans-serif;
+  --font-body: 'Aptos', 'DM Sans', 'Segoe UI Variable', system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'Consolas', 'DM Mono', monospace;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(79,142,247,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79,142,247,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── TYPOGRAPHY ─────────────────────────────────────────────── */
+h1, h2, h3, h4, .heading {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.mono { font-family: var(--font-mono); }
+
+/* ── TOPBAR ──────────────────────────────────────────────────── */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(10,12,16,0.95);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--border);
+  padding: calc(var(--safe-top) + 0px) 20px 0;
+  height: calc(56px + var(--safe-top));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 0;
+  gap: 12px;
+}
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 56px;
+  gap: 12px;
+}
+.topbar-brand {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.topbar-brand span { color: var(--accent); }
+.logo-dot {
+  width: 7px; height: 7px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: pulse 2.5s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.75)} }
+
+.topbar-nav { display: flex; gap: 2px; }
+.nav-btn {
+  background: none;
+  border: none;
+  color: var(--text3);
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.nav-btn:hover { background: var(--surface2); color: var(--text2); }
+.nav-btn.active { background: var(--surface2); color: var(--accent); }
+
+.sync-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); }
+.sync-dot.connected { background: var(--green); }
+.sync-dot.syncing { background: var(--yellow); animation: pulse 0.8s infinite; }
+.sync-dot.error { background: var(--red); }
+.sync-label { font-family: var(--font-mono); font-size: 11px; color: var(--text3); }
+.icon-btn {
+  background: none;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+  width: 30px; height: 30px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ── MOBILE BOTTOM NAV ───────────────────────────────────────── */
+.mobile-nav {
+  display: none;
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: rgba(10,12,16,0.97);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  padding-bottom: var(--safe-bottom);
+  z-index: 100;
+}
+.mobile-nav-inner {
+  display: flex;
+  justify-content: space-around;
+  padding: 8px 0 4px;
+}
+.mnav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 14px 6px;
+  border: none;
+  background: none;
+  color: var(--text3);
+  cursor: pointer;
+  font-size: 10px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  transition: color 0.15s;
+  min-width: 56px;
+}
+.mnav-btn.active { color: var(--accent); }
+.mnav-btn svg { width: 22px; height: 22px; stroke-width: 1.75; }
+.mnav-btn.active svg { stroke: var(--accent); }
+
+@media (max-width: 700px) {
+  .mobile-nav { display: block; }
+  .topbar-nav { display: none; }
+  .sync-label { display: none; }
+}
+
+/* ── MAIN ────────────────────────────────────────────────────── */
+.main {
+  position: relative;
+  z-index: 1;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 20px 20px 100px;
+}
+.section { display: none; }
+.section.active { display: block; }
+
+/* ── SECTION TITLE ───────────────────────────────────────────── */
+.section-title {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 20px;
+  letter-spacing: -0.4px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ── CARDS ───────────────────────────────────────────────────── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--text2);
+}
+.card-value {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+.card-sub { font-size: 12px; color: var(--text2); margin-top: 4px; font-family: var(--font-mono); }
+
+/* ── GRIDS ───────────────────────────────────────────────────── */
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 14px; }
+.grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+.gap { margin-bottom: 16px; }
+
+@media (max-width: 1000px) { .grid-4 { grid-template-columns: repeat(2,1fr); } }
+@media (max-width: 700px)  { .grid-4,.grid-2,.grid-2-1 { grid-template-columns: 1fr; } }
+
+/* ── BADGES ──────────────────────────────────────────────────── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  line-height: 1.6;
+}
+.badge-aed   { background: rgba(79,142,247,0.12); color: var(--aed); }
+.badge-inr   { background: rgba(167,139,250,0.12); color: var(--inr); }
+.badge-green { background: rgba(45,212,160,0.12); color: var(--green); }
+.badge-red   { background: rgba(247,90,90,0.12); color: var(--red); }
+.badge-yellow{ background: rgba(247,201,79,0.12); color: var(--yellow); }
+.badge-purple{ background: rgba(124,92,246,0.12); color: #a78bfa; }
+.badge-gray  { background: rgba(74,85,104,0.2); color: var(--text2); }
+
+/* ── PROGRESS ────────────────────────────────────────────────── */
+.progress-wrap { background: var(--border); border-radius: 3px; height: 5px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width 0.7s cubic-bezier(.4,0,.2,1); }
+
+/* ── STAT ROW ────────────────────────────────────────────────── */
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-label { color: var(--text2); font-size: 13px; font-family: var(--font-body); }
+.stat-val   { font-family: var(--font-mono); font-size: 13px; }
+
+/* ── TABLE ───────────────────────────────────────────────────── */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th {
+  text-align: left;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.data-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-family: var(--font-body);
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--surface2); }
+
+/* ── FORM ────────────────────────────────────────────────────── */
+.form-label {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 5px;
+}
+.form-input, .form-select {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 10px 12px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.15s;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--accent); }
+.form-input::placeholder { color: var(--text3); }
+
+/* Bigger touch targets on mobile */
+@media (max-width: 700px) {
+  .form-input, .form-select { font-size: 16px; padding: 12px 14px; } /* 16px prevents iOS zoom */
+}
+
+.btn {
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.2px;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #6ba3ff; }
+.btn-primary:active { transform: scale(0.97); }
+.btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border2); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger { background: rgba(247,90,90,0.1); color: var(--red); border: 1px solid rgba(247,90,90,0.2); }
+.btn-sm { padding: 5px 10px; font-size: 11px; border-radius: 6px; }
+
+/* ── ACCOUNT CHIP ────────────────────────────────────────────── */
+.account-chip {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.account-name { font-family: var(--font-heading); font-weight: 600; font-size: 13px; }
+.account-type { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.account-bal  { font-family: var(--font-mono); font-size: 14px; text-align: right; }
+
+/* ── DEBT ITEM ───────────────────────────────────────────────── */
+.debt-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 8px;
+}
+.debt-name { font-family: var(--font-heading); font-weight: 600; font-size: 13px; }
+.debt-bank { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ── QUICK ENTRY CARD ────────────────────────────────────────── */
+.quick-entry {
+  background: var(--surface2);
+  border: 1px solid rgba(79,142,247,0.35);
+  border-radius: 12px;
+  padding: 18px;
+  margin-bottom: 20px;
+  box-shadow: 0 0 28px rgba(79,142,247,0.06);
+}
+.entry-grid {
+  display: grid;
+  grid-template-columns: 100px 1fr 1fr 80px;
+  gap: 10px;
+  align-items: end;
+}
+.entry-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 120px;
+  gap: 10px;
+  margin-top: 10px;
+  align-items: end;
+}
+@media (max-width: 700px) {
+  .entry-grid { grid-template-columns: 1fr 1fr; }
+  .entry-row2 { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── TJ BANNER ───────────────────────────────────────────────── */
+.tj-banner {
+  background: linear-gradient(135deg, rgba(124,92,246,0.1), rgba(79,142,247,0.05));
+  border: 1px solid rgba(124,92,246,0.25);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+/* ── TYPE CHIP (Expense / Payment) ───────────────────────────── */
+.type-toggle {
+  display: flex;
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+}
+.type-opt {
+  flex: 1;
+  text-align: center;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text3);
+  transition: all 0.15s;
+  border: none;
+  background: none;
+  white-space: nowrap;
+}
+.type-opt.active-expense { background: rgba(79,142,247,0.15); color: var(--accent); }
+.type-opt.active-payment { background: rgba(45,212,160,0.15); color: var(--green); }
+
+/* ── TOAST ───────────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: calc(80px + var(--safe-bottom));
+  right: 20px;
+  background: var(--green);
+  color: #0a0c10;
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 13px;
+  transform: translateY(20px);
+  opacity: 0;
+  transition: all 0.25s cubic-bezier(.4,0,.2,1);
+  z-index: 999;
+  pointer-events: none;
+  max-width: 280px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ── SETUP MODAL ─────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 28px;
+  max-width: 500px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-title { font-family: var(--font-heading); font-weight: 700; font-size: 20px; margin-bottom: 6px; }
+.modal-sub { color: var(--text2); font-size: 13px; margin-bottom: 20px; line-height: 1.6; }
+.setup-step { display: flex; gap: 12px; margin-bottom: 14px; }
+.step-num {
+  background: var(--accent);
+  color: #fff;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.step-text { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.step-text strong { color: var(--text); }
+.step-text code {
+  background: var(--surface2);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+/* ── SCROLL AREA ─────────────────────────────────────────────── */
+.scroll-area { overflow-y: auto; max-height: 360px; }
+.scroll-area::-webkit-scrollbar { width: 3px; }
+.scroll-area::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* ── UTILS ───────────────────────────────────────────────────── */
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-gap     { display: flex; align-items: center; gap: 8px; }
+.text-green   { color: var(--green); }
+.text-red     { color: var(--red); }
+.text-yellow  { color: var(--yellow); }
+.text-accent  { color: var(--accent); }
+.text-inr     { color: var(--inr); }
+.text-muted   { color: var(--text2); }
+.text-xs      { font-size: 11px; }
+.text-sm      { font-size: 12px; }
+.opacity-50   { opacity: 0.5; }
+.mt8  { margin-top: 8px; }
+.mt12 { margin-top: 12px; }
+.mt16 { margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<!-- SETUP MODAL -->
+<div class="modal-overlay" id="setup-modal">
+  <div class="modal">
+    <div class="modal-title">Connect Google Sheets 🔗</div>
+    <div class="modal-sub">One-time setup — takes about 5 minutes. Your data syncs across phone + desktop forever after.</div>
+    <div class="setup-step"><div class="step-num">1</div><div class="step-text"><strong>Create a Sheet:</strong> Go to <code>sheets.new</code> → name it "FinanceOS"</div></div>
+    <div class="setup-step"><div class="step-num">2</div><div class="step-text"><strong>Add the script:</strong> Click <code>Extensions → Apps Script</code> → delete existing code → paste <code>apps-script.gs</code> → Save</div></div>
+    <div class="setup-step"><div class="step-num">3</div><div class="step-text"><strong>Run setup:</strong> Select <code>setupSheets</code> → Run → Authorize when prompted</div></div>
+    <div class="setup-step"><div class="step-num">4</div><div class="step-text"><strong>Deploy:</strong> <code>Deploy → New Deployment → Web App</code> · Execute as: <strong>Me</strong> · Access: <strong>Anyone</strong> → Copy URL</div></div>
+    <div class="form-label" style="margin-top:16px">Paste Web App URL here</div>
+    <input type="url" class="form-input" id="gsheet-url" placeholder="https://script.google.com/macros/s/.../exec">
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn btn-primary" style="flex:1" onclick="connectSheets()">Connect & Sync</button>
+      <button class="btn btn-ghost" onclick="skipSetup()">Use Offline</button>
+    </div>
+    <div id="connect-status" style="margin-top:10px;font-size:12px;color:var(--text3);text-align:center;min-height:18px"></div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-brand"><div class="logo-dot"></div>Finance<span>OS</span></div>
+    <div class="topbar-nav">
+      <button class="nav-btn active" onclick="go('dashboard')">Dashboard</button>
+      <button class="nav-btn" onclick="go('expenses')">Expenses</button>
+      <button class="nav-btn" onclick="go('accounts')">Accounts</button>
+      <button class="nav-btn" onclick="go('debt')">Debt</button>
+      <button class="nav-btn" onclick="go('budget')">Budget</button>
+    </div>
+    <div class="sync-bar">
+      <div class="sync-dot" id="sync-dot"></div>
+      <span class="sync-label" id="sync-label">Offline</span>
+      <button class="icon-btn" onclick="syncNow()" title="Sync">↻</button>
+      <button class="icon-btn" onclick="document.getElementById('setup-modal').style.display='flex'" title="Settings">⚙</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mobile-nav">
+  <div class="mobile-nav-inner">
+    <button class="mnav-btn active" onclick="go('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Home
+    </button>
+    <button class="mnav-btn" onclick="go('expenses')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Log
+    </button>
+    <button class="mnav-btn" onclick="go('accounts')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      Accounts
+    </button>
+    <button class="mnav-btn" onclick="go('debt')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Debt
+    </button>
+    <button class="mnav-btn" onclick="go('budget')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      Budget
+    </button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <section id="sec-dashboard" class="section active">
+    <div class="section-title">Overview</div>
+    <div class="grid-4 gap">
+      <div class="card">
+        <div class="card-title">Monthly Income</div>
+        <div class="card-value text-green">13,000 <span style="font-size:13px">AED</span></div>
+        <div class="card-sub">+ ₹2,56,000 INR</div>
+      </div>
+      <div class="card">
+        <div class="card-title">AED Debt</div>
+        <div class="card-value text-red">13,772</div>
+        <div class="card-sub">AED · 4 cards</div>
+      </div>
+      <div class="card">
+        <div class="card-title">INR Monthly EMIs</div>
+        <div class="card-value text-yellow">₹3,96,236</div>
+        <div class="card-sub">All loans + TJ</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Spent This Month</div>
+        <div class="card-value text-accent" id="kpi-spend">0 AED</div>
+        <div class="card-sub" id="kpi-sub">No entries yet</div>
+      </div>
+    </div>
+
+    <div class="grid-2-1 gap">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Spending by Category</div>
+          <span class="badge badge-aed">This Month · AED</span>
+        </div>
+        <div id="cat-chart" style="display:flex;align-items:flex-end;gap:6px;height:100px">
+          <div style="color:var(--text3);font-size:12px;width:100%;text-align:center;padding-top:36px;font-family:var(--font-body)">Log expenses to see chart</div>
+        </div>
+        <div id="cat-legend" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">AED Cashflow</div>
+        <div class="stat-row"><span class="stat-label">Income</span><span class="stat-val text-green">+13,000</span></div>
+        <div class="stat-row"><span class="stat-label">Rent</span><span class="stat-val text-red">-2,000</span></div>
+        <div class="stat-row"><span class="stat-label">e& Mobile</span><span class="stat-val text-red">-500</span></div>
+        <div class="stat-row"><span class="stat-label">Card Bills</span><span class="stat-val text-red">-13,222</span></div>
+        <div class="stat-row"><span class="stat-label">Variable</span><span class="stat-val text-yellow" id="cf-var">-0</span></div>
+        <div class="stat-row" style="border-top:1px solid var(--border2);margin-top:6px;padding-top:12px">
+          <span class="stat-label" style="font-weight:600">Net</span>
+          <span class="stat-val text-red" id="cf-net">-2,722</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card gap">
+      <div class="card-header">
+        <div class="card-title">Debt Snapshot</div>
+        <button class="btn btn-ghost btn-sm" onclick="go('debt')">View All →</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <div class="text-xs text-muted" style="font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">AED Cards</div>
+          <div class="stat-row"><span class="stat-label">Mashreq CC</span><div class="flex-gap"><span class="mono text-sm" id="d-mash">7,682</span><span class="badge badge-aed">AED</span></div></div>
+          <div class="stat-row"><span class="stat-label">Emirates Islamic</span><div class="flex-gap"><span class="mono text-sm">5,337</span><span class="badge badge-aed">AED</span></div></div>
+          <div class="stat-row"><span class="stat-label">ENBD Noon</span><div class="flex-gap"><span class="mono text-sm">53</span><span class="badge badge-aed">AED</span></div></div>
+          <div class="stat-row"><span class="stat-label">Tabby</span><div class="flex-gap"><span class="mono text-sm">700</span><span class="badge badge-aed">AED</span></div></div>
+        </div>
+        <div>
+          <div class="text-xs text-muted" style="font-family:var(--font-heading);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">INR Priority</div>
+          <div class="stat-row"><span class="stat-label">ICICI Amazon CC</span><div class="flex-gap"><span class="mono text-sm">₹1,10,000</span><span class="badge badge-inr">INR</span></div></div>
+          <div class="stat-row"><span class="stat-label">RK Uncle</span><div class="flex-gap"><span class="mono text-sm">₹7,00,000</span><span class="badge badge-inr">INR</span></div></div>
+          <div class="stat-row"><span class="stat-label">TJ Monthly</span><div class="flex-gap"><span class="mono text-sm text-yellow">₹1,13,500</span><span class="badge badge-inr">INR</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Recent Expenses</div>
+        <button class="btn btn-ghost btn-sm" onclick="go('expenses')">Add →</button>
+      </div>
+      <div id="recent-list">
+        <div style="text-align:center;padding:28px;color:var(--text3);font-family:var(--font-body)">No expenses yet — start logging!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPENSES -->
+  <section id="sec-expenses" class="section">
+    <div class="section-title">Expense Logger</div>
+
+    <!-- TYPE TOGGLE — key to avoiding double entry -->
+    <div class="quick-entry">
+      <div class="flex-between" style="margin-bottom:14px">
+        <div style="font-family:var(--font-heading);font-weight:600;font-size:14px">Quick Entry</div>
+        <div class="flex-gap">
+          <span class="badge badge-green text-xs" id="sheet-badge">Offline</span>
+        </div>
+      </div>
+
+      <!-- Expense vs Payment toggle -->
+      <div class="form-label">Entry Type</div>
+      <div class="type-toggle" style="margin-bottom:12px">
+        <button class="type-opt active-expense" id="type-expense" onclick="setEntryType('expense')">💳 Expense (swipe)</button>
+        <button class="type-opt" id="type-payment" onclick="setEntryType('payment')">✅ CC Payment (bill paid)</button>
+      </div>
+      <div id="type-hint" style="font-size:11px;color:var(--text3);margin-bottom:12px;font-family:var(--font-body)">
+        Log each purchase as it happens. CC payments are excluded from totals to avoid double counting.
+      </div>
+
+      <div class="entry-grid">
+        <div>
+          <div class="form-label">Date</div>
+          <input type="date" class="form-input" id="exp-date">
+        </div>
+        <div>
+          <div class="form-label" id="cat-label">Category</div>
+          <select class="form-select" id="exp-cat">
+            <option>Food & Dining</option>
+            <option>Groceries</option>
+            <option>Shopping</option>
+            <option>Transport</option>
+            <option>Entertainment</option>
+            <option>Travel</option>
+            <option>Bills & Utilities</option>
+            <option>Health</option>
+            <option>Transfer to TJ</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <div class="form-label">Amount</div>
+          <input type="number" class="form-input" id="exp-amount" placeholder="0.00" inputmode="decimal">
+        </div>
+        <div>
+          <div class="form-label">Currency</div>
+          <select class="form-select" id="exp-currency">
+            <option value="AED">AED</option>
+            <option value="INR">INR</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="entry-row2">
+        <div>
+          <div class="form-label">Note / Merchant</div>
+          <input type="text" class="form-input" id="exp-note" placeholder="e.g. Carrefour, Zomato...">
+        </div>
+        <div>
+          <div class="form-label">Card / Account</div>
+          <select class="form-select" id="exp-account">
+            <option>Mashreq CC</option>
+            <option>Emirates Islamic CC</option>
+            <option>Emirates NBD Noon CC</option>
+            <option>Tabby</option>
+            <option>FAB (Debit)</option>
+            <option>HDFC India</option>
+            <option>ICICI Amazon CC</option>
+            <option>HSBC India</option>
+            <option>Jupiter (Federal)</option>
+            <option>Kotak Mahindra</option>
+            <option>Cash</option>
+          </select>
+        </div>
+        <div style="padding-top:18px">
+          <button class="btn btn-primary" onclick="addExpense()" style="width:100%;height:44px;font-size:14px">+ Log</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="card gap" style="padding:12px 16px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <select class="form-select" id="filter-month" onchange="renderTable()" style="flex:1;min-width:130px;font-size:13px;padding:8px 10px">
+          <option value="all">All Time</option>
+        </select>
+        <select class="form-select" id="filter-cat" onchange="renderTable()" style="flex:1;min-width:130px;font-size:13px;padding:8px 10px">
+          <option value="all">All Categories</option>
+          <option>Food & Dining</option><option>Groceries</option><option>Shopping</option>
+          <option>Transport</option><option>Entertainment</option><option>Travel</option>
+          <option>Bills & Utilities</option><option>Health</option><option>Transfer to TJ</option>
+          <option>CC Payment</option><option>Other</option>
+        </select>
+        <select class="form-select" id="filter-cur" onchange="renderTable()" style="flex:1;min-width:90px;font-size:13px;padding:8px 10px">
+          <option value="all">All</option><option value="AED">AED</option><option value="INR">INR</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV()">↓ CSV</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="exp-table-wrap">
+        <div style="text-align:center;padding:40px;color:var(--text3)">No entries yet.</div>
+      </div>
+      <div id="exp-totals" style="display:none;padding:12px 0 0;border-top:1px solid var(--border);display:flex;gap:20px;flex-wrap:wrap"></div>
+    </div>
+  </section>
+
+  <!-- ACCOUNTS -->
+  <section id="sec-accounts" class="section">
+    <div class="section-title">Accounts & Cards</div>
+    <div class="grid-2 gap">
+      <div class="card">
+        <div class="card-header"><div class="card-title">UAE</div><span class="badge badge-aed">AED</span></div>
+        <div id="uae-accs"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">India</div><span class="badge badge-inr">INR</span></div>
+        <div id="ind-accs"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Update Balance</div><span class="badge badge-yellow">Syncs to Sheet</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end">
+        <div>
+          <div class="form-label">Account</div>
+          <select class="form-select" id="bal-acct" onchange="prefillCur()">
+            <optgroup label="UAE">
+              <option value="fab_bal">FAB Current</option>
+              <option value="mash_bal">Mashreq CC</option>
+              <option value="eib_bal">Emirates Islamic CC</option>
+              <option value="enbd_bal">ENBD Noon CC</option>
+              <option value="tabby_bal">Tabby</option>
+            </optgroup>
+            <optgroup label="India">
+              <option value="hsbc_bal">HSBC India</option>
+              <option value="hdfc_bal">HDFC</option>
+              <option value="icici_bal">ICICI Amazon CC</option>
+              <option value="jupiter_bal">Jupiter (Federal)</option>
+              <option value="kotak_bal">Kotak Mahindra</option>
+            </optgroup>
+          </select>
+        </div>
+        <div>
+          <div class="form-label">Balance / Outstanding</div>
+          <input type="number" class="form-input" id="bal-amt" placeholder="0.00" inputmode="decimal">
+        </div>
+        <div>
+          <div class="form-label">Currency</div>
+          <select class="form-select" id="bal-cur"><option value="AED">AED</option><option value="INR">INR</option></select>
+        </div>
+        <button class="btn btn-primary" onclick="updateBal()" style="height:44px">Update</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEBT -->
+  <section id="sec-debt" class="section">
+    <div class="section-title">Debt Tracker</div>
+    <div class="tj-banner">
+      <div>
+        <div style="font-family:var(--font-heading);font-weight:600;font-size:14px">TJ Transfer — Monthly</div>
+        <div class="text-xs text-muted mt8">Send to TJ's account to cover her 6 active loans</div>
+      </div>
+      <div style="text-align:right">
+        <div class="mono text-inr" style="font-size:20px">₹1,13,500</div>
+        <div class="text-xs text-muted">per month</div>
+      </div>
+    </div>
+
+    <div class="grid-2 gap">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Your Loans — INR</div><span class="badge badge-inr">INR</span></div>
+        <div class="scroll-area" id="your-loans"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">TJ Loans (you fund)</div><span class="badge badge-purple">Via TJ</span></div>
+        <div class="scroll-area" id="tj-loans"></div>
+      </div>
+    </div>
+
+    <div class="card gap">
+      <div class="card-header"><div class="card-title">AED Credit Cards</div><span class="badge badge-aed">AED</span></div>
+      <div id="aed-cards"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Payoff Planner</div>
+        <select class="form-select" id="pp-sel" onchange="loadCard()" style="width:auto;font-size:12px;padding:6px 10px">
+          <option value="mash">Mashreq — 7,682 AED</option>
+          <option value="eib">Emirates Islamic — 5,337 AED</option>
+          <option value="enbd">ENBD Noon — 53 AED</option>
+          <option value="tabby">Tabby — 700 AED</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
+        <div><div class="form-label">Outstanding (AED)</div><input type="number" class="form-input" id="pp-bal" value="7682" oninput="calcPayoff()"></div>
+        <div><div class="form-label">Monthly Payment</div><input type="number" class="form-input" id="pp-pay" value="1000" oninput="calcPayoff()"></div>
+        <div><div class="form-label">Monthly Rate %</div><input type="number" class="form-input" id="pp-rate" value="3.45" step="0.01" oninput="calcPayoff()"></div>
+      </div>
+      <div id="payoff-out"></div>
+    </div>
+  </section>
+
+  <!-- BUDGET -->
+  <section id="sec-budget" class="section">
+    <div class="section-title">Budget vs Actual</div>
+    <div class="grid-2 gap">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">AED Fixed Monthly</div>
+        <div class="stat-row"><span class="stat-label">Income</span><span class="stat-val text-green">+13,000</span></div>
+        <div class="stat-row"><span class="stat-label">Rent</span><span class="stat-val text-red">-2,000</span></div>
+        <div class="stat-row"><span class="stat-label">e& Mobile</span><span class="stat-val text-red">-500</span></div>
+        <div class="stat-row"><span class="stat-label">Mashreq CC</span><span class="stat-val text-red">-7,682</span></div>
+        <div class="stat-row"><span class="stat-label">Emirates Islamic CC</span><span class="stat-val text-red">-5,337</span></div>
+        <div class="stat-row"><span class="stat-label">ENBD Noon CC</span><span class="stat-val text-red">-53</span></div>
+        <div class="stat-row"><span class="stat-label">Tabby</span><span class="stat-val text-red">-150</span></div>
+        <div class="stat-row" style="border-top:2px solid var(--border2);margin-top:6px;padding-top:12px">
+          <span class="stat-label" style="font-weight:600">Remaining for Variable</span>
+          <span class="stat-val text-red">-2,722 AED</span>
+        </div>
+        <div style="margin-top:10px;padding:10px;background:rgba(247,90,90,0.06);border-radius:8px;font-size:12px;color:var(--red);font-family:var(--font-body)">
+          ⚠ AED fixed obligations exceed AED income. INR remittances bridge the gap.
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">INR Fixed Monthly</div>
+        <div class="stat-row"><span class="stat-label">Education Loan (CBI)</span><span class="stat-val text-inr">₹30,000</span></div>
+        <div class="stat-row"><span class="stat-label">Kotak Hiewa Loan</span><span class="stat-val text-inr">₹45,000</span></div>
+        <div class="stat-row"><span class="stat-label">Hiewa 2+3 (HDFC)</span><span class="stat-val text-inr">₹28,400</span></div>
+        <div class="stat-row"><span class="stat-label">Hiewa 4 — Sharat</span><span class="stat-val text-inr">₹8,300</span></div>
+        <div class="stat-row"><span class="stat-label">RK Uncle</span><span class="stat-val text-inr">₹30,000</span></div>
+        <div class="stat-row"><span class="stat-label">ICICI Amazon CC</span><span class="stat-val text-inr">₹1,10,000</span></div>
+        <div class="stat-row"><span class="stat-label">HDFC CC</span><span class="stat-val text-inr">₹11,036</span></div>
+        <div class="stat-row"><span class="stat-label">Mom</span><span class="stat-val text-inr">₹20,000</span></div>
+        <div class="stat-row"><span class="stat-label">TJ Transfer</span><span class="stat-val text-inr">₹1,13,500</span></div>
+        <div class="stat-row" style="border-top:2px solid var(--border2);margin-top:6px;padding-top:12px">
+          <span class="stat-label" style="font-weight:600">Total Fixed INR</span>
+          <span class="stat-val text-yellow">₹3,96,236</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Variable Budget Tracker</div>
+        <span class="badge badge-aed" id="budget-month-lbl">This Month</span>
+      </div>
+      <div id="budget-bars"></div>
+    </div>
+  </section>
+
+</div><!-- /main -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
